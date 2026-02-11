@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Memo Application</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        form {
+            background-color: #f4f4f4;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        #message {
+            color: green;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Loan Memo Application</h1>
+    <p>This app allows you to track loans you've received from people. It stores data locally in your browser and calculates the total remaining amount owed to each lender automatically.</p>
+
+    <form id="loanForm">
+        <label for="lender">Lender Name:</label>
+        <input type="text" id="lender" required>
+
+        <label for="amount">Loan Amount:</label>
+        <input type="number" id="amount" min="0" step="0.01" required>
+
+        <label for="date">Date (YYYY-MM-DD):</label>
+        <input type="date" id="date" required>
+
+        <button type="submit">Add Loan</button>
+    </form>
+    <div id="message"></div>
+
+    <div id="totals">
+        <h2>Remaining Amounts by Lender</h2>
+        <table id="totalsTable">
+            <thead>
+                <tr>
+                    <th>Lender</th>
+                    <th>Total Remaining Amount</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="details">
+        <h2>All Loan Transactions</h2>
+        <table id="detailsTable">
+            <thead>
+                <tr>
+                    <th>Lender</th>
+                    <th>Amount</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <script>
+        let loans = JSON.parse(localStorage.getItem('loans')) || [];
+
+        function saveLoans() {
+            localStorage.setItem('loans', JSON.stringify(loans));
+        }
+
+        function updateDisplays() {
+            // Update details table
+            const detailsBody = document.querySelector('#detailsTable tbody');
+            detailsBody.innerHTML = '';
+            loans.forEach(loan => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${loan.lender}</td>
+                    <td>${parseFloat(loan.amount).toFixed(2)}</td>
+                    <td>${loan.date}</td>
+                `;
+                detailsBody.appendChild(row);
+            });
+
+            // Calculate and update totals
+            const totals = {};
+            loans.forEach(loan => {
+                const lender = loan.lender.toLowerCase(); // Case-insensitive grouping
+                if (!totals[lender]) {
+                    totals[lender] = 0;
+                }
+                totals[lender] += parseFloat(loan.amount);
+            });
+
+            const totalsBody = document.querySelector('#totalsTable tbody');
+            totalsBody.innerHTML = '';
+            for (let lender in totals) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${lender.charAt(0).toUpperCase() + lender.slice(1)}</td>
+                    <td>${totals[lender].toFixed(2)}</td>
+                `;
+                totalsBody.appendChild(row);
+            }
+        }
+
+        document.getElementById('loanForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const lender = document.getElementById('lender').value.trim();
+            const amount = document.getElementById('amount').value;
+            const date = document.getElementById('date').value;
+
+            if (lender && amount > 0 && date) {
+                loans.push({ lender, amount, date });
+                saveLoans();
+                updateDisplays();
+                document.getElementById('message').textContent = 'Loan added successfully!';
+                this.reset();
+                setTimeout(() => {
+                    document.getElementById('message').textContent = '';
+                }, 3000);
+            } else {
+                alert('Please fill in all fields correctly.');
+            }
+        });
+
+        // Initial load
+        updateDisplays();
+    </script>
+</body>
+</html>
